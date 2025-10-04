@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend/backend
+      dockerfile: Dockerfile
+    container_name: farmtrace-backend
+    ports:
+      - "3001:3001"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3001
+      - NODE_ENV=production
+      - CORS_ORIGIN=http://localhost:3000,http://frontend:3000
+    #volumes:
+      #- ./Backend/backend:/app
+      #- backend_node_modules:/app/node_modules
+    networks:
+      - farmtrace-network
+    restart: unless-stopped
+    #healthcheck:
+      #test: ["CMD", "curl", "-f", "http://localhost:3001/api/health"]
+      #interval: 30s
+      #timeout: 10s
+      #retries: 3
+      #start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: farmtrace-frontend
+    ports:
+      - "3000:80"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:3001
+      - NEXT_PUBLIC_APP_NAME=FarmTrace
+      - NODE_ENV=development
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+      - frontend_next_cache:/app/.next
+    networks:
+      - farmtrace-network
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  blockchain:
+    image: hyperledger/fabric-peer:2.4
+    container_name: farmtrace-blockchain
+    environment:
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_ID=peer0.farmtrace.com
+    networks:
+      - farmtrace-network
+    restart: unless-stopped
+
+networks:
+  farmtrace-network:
+    driver: bridge
+
+volumes:
+  backend_node_modules:
+  
+  volumes:
+  frontend_node_modules:
+  frontend_next_cache:
